@@ -13,6 +13,19 @@ git branch -M main
 git remote add origin https://github.com/<you>/<repo>.git
 git push -u origin main
 ```
+
+## Chemist accounts
+
+Public registration creates regular user accounts only. After you verify a
+pharmacy, run this from an administrator-controlled deployment shell with the
+production `DATABASE_URL` configured:
+
+```bash
+python scripts/promote_chemist.py verified-pharmacy@example.com
+```
+
+Do not expose this command as a web endpoint or run it with an unverified
+email address.
 (Or run `scripts/setup_github.sh` / `.ps1`.)
 
 ## 3. Deploy on Render

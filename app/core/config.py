@@ -10,7 +10,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_name: str = "MediScript"
-    secret_key: str = "change-me-in-production"          # JWT signing
+    # Deliberately required: a predictable fallback would let a misconfigured
+    # deployment issue and accept forged JWTs.
+    secret_key: str
+    cookie_secure: bool = True
+    max_upload_bytes: int = 5 * 1024 * 1024
     access_token_expire_minutes: int = 60 * 24 * 7       # 7 days
 
     # Database. On Render, DATABASE_URL is provided by the managed Postgres.

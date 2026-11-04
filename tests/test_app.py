@@ -17,6 +17,7 @@ def client(monkeypatch):
     tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
     tmp.close()
     monkeypatch.setenv("SECRET_KEY", "test-secret")
+    monkeypatch.setenv("COOKIE_SECURE", "false")
 
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
@@ -90,6 +91,13 @@ def test_register_login_logout(client):
     # good login
     assert client.post("/api/auth/login", json={
         "email": "u1@test.com", "password": "secret123"}).status_code == 200
+
+
+def test_public_registration_cannot_grant_chemist_access(client):
+    r = _register(client, "public@test.com", role="chemist", pharmacy="Claimed")
+    assert r.status_code == 200
+    assert r.json()["role"] == "user"
+    assert client.get("/api/chemist/inventory").status_code == 403
 
 
 def test_chemist_role_and_guard(client):

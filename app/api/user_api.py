@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user
+from app.core.uploads import read_image_upload
 from app.models.user import User
 from app.models.prescription import Prescription, Detection
 from app.schemas import ConfirmMedicineIn, RegionIn, VoteIn
@@ -31,9 +32,7 @@ _SEARCH_NAMES = load_search_names()
 async def upload(file: UploadFile = File(...),
                  user: User = Depends(get_current_user),
                  db: Session = Depends(get_db)):
-    data = await file.read()
-    if not data:
-        raise HTTPException(400, "Empty file.")
+    data = await read_image_upload(file)
     result = process_prescription(data)
     presc = save_prescription(db, user.id, result)
 
@@ -54,9 +53,7 @@ async def prepare_image(file: UploadFile = File(...),
     """Store the uploaded image for region reading (no auto-matching), and open
     a prescription record so region reads count toward analytics."""
     from app.services import extraction as _ext
-    data = await file.read()
-    if not data:
-        raise HTTPException(400, "Empty file.")
+    data = await read_image_upload(file)
     img = _ext._decode(data)
     if img is None:
         raise HTTPException(400, "Couldn't read that image — try a PNG or JPG.")

@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, 
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.uploads import read_image_upload
 from app.models.guest import GuestUsage
 from app.services.extraction import process_prescription
 from app.services.medicine_db import load_search_names
@@ -56,9 +57,7 @@ async def guest_upload(request: Request, response: Response,
         return {"limit_reached": True,
                 "message": "That's your free prescription read. "
                            "Create a free account to keep going."}
-    data = await file.read()
-    if not data:
-        raise HTTPException(400, "Empty file.")
+    data = await read_image_upload(file)
     result = process_prescription(data)          # OCR + match, not persisted
     u.uploads += 1
     db.commit()

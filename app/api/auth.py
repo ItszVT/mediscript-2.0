@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import COOKIE_NAME
+from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.user import User
 from app.schemas import LoginIn, RegisterIn
@@ -17,7 +18,7 @@ def _issue_cookie(response: Response, user: User) -> str:
     token = create_access_token(subject=user.email, role=user.role)
     response.set_cookie(
         COOKIE_NAME, token, httponly=True, samesite="lax",
-        secure=False,  # set True behind HTTPS in production
+        secure=settings.cookie_secure,
         max_age=60 * 60 * 24 * 7, path="/",
     )
     return token
@@ -25,21 +26,19 @@ def _issue_cookie(response: Response, user: User) -> str:
 
 @router.post("/register")
 def register(data: RegisterIn, response: Response, db: Session = Depends(get_db)):
-    if data.role not in ("user", "chemist"):
-        raise HTTPException(422, "role must be 'user' or 'chemist'")
     if db.query(User).filter(User.email == data.email).first():
         raise HTTPException(409, "An account with this email already exists.")
     user = User(
         email=str(data.email), full_name=data.full_name,
-        hashed_password=hash_password(data.password), role=data.role,
-        pharmacy_name=data.pharmacy_name if data.role == "chemist" else "",
+        hashed_password=hash_password(data.password), role="user",
+        pharmacy_name="",
     )
     db.add(user)
     db.commit()
     db.refresh(user)
     token = _issue_cookie(response, user)
     return {"success": True, "role": user.role, "access_token": token,
-            "redirect": "/chemist" if user.role == "chemist" else "/app"}
+            "redirect": "/app"}
 
 
 @router.post("/login")

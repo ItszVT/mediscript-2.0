@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import require_chemist
+from app.core.uploads import read_image_upload
 from app.models.inventory import InventoryItem
 from app.models.prescription import Prescription, Detection
 from app.models.user import User
@@ -27,9 +28,7 @@ _TEMP_IMAGES: dict[str, bytes] = {}
 async def upload(file: UploadFile = File(...),
                  chemist: User = Depends(require_chemist),
                  db: Session = Depends(get_db)):
-    data = await file.read()
-    if not data:
-        raise HTTPException(400, "Empty file.")
+    data = await read_image_upload(file)
     result = process_prescription(data)
     save_prescription(db, chemist.id, result)
     image_id = uuid.uuid4().hex
@@ -55,9 +54,7 @@ async def prepare_image(file: UploadFile = File(...),
     """Store the image for region reading (no auto-matching)."""
     import cv2
     import numpy as np
-    data = await file.read()
-    if not data:
-        raise HTTPException(400, "Empty file.")
+    data = await read_image_upload(file)
     arr = np.frombuffer(data, np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     if img is None:
